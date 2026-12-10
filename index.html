@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>냠냠 알러지 노트</title>
+<meta name="theme-color" content="#ff7f5c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="description" content="아기 이유식 알레르기 체크 기록장. 아기 아바타와 이름을 정하면 아기 전용 링크가 생기고, 한국 이유식 주요 식재료 123가지마다 먹어봤는지, 괜찮았는지, 알레르기나 특이 반응이 있었는지 기록합니다. 식재료를 검색하고 눌러 영양소, 좋은 점, 궁합 좋은 식재료, 주의할 점을 볼 수 있어요. 파스텔 톤의 귀여운 이유식 다이어리 겸 알레르기 트래커입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 다정하고 말랑한 육아 수첩, 짧은 존댓말
+   IDEA: 냉장고에 붙여두는 이유식 스티커 차트 — 먹어본 칸마다 색 스티커
+   PICTURE: 큰 아기 아바타 + 진행 막대, 그 아래 100칸 식재료 스티커 판
+   COLOUR and TYPE: 버터 크림 바탕, 복숭아 코랄 주색, 상태 3색(초록·노랑·빨강) / Jua 제목 + Gowun Dodum 본문
+   LAYOUT: 한 열 앱, 상단 아기 카드 → 검색·필터 → 스티커 그리드, 상세는 바텀시트 */
+:root{color-scheme:light dark;--bg:light-dark(#fff7ea,#211915);--card:light-dark(#fff,#2d231e);--ink:light-dark(#3b2a21,#f7ebe0);--mut:light-dark(#8b7465,#b9a493);--line:light-dark(#f1e1cc,#43362e);--pri:light-dark(#ff7f5c,#ff9b7d);--priD:light-dark(#c9492a,#ffb9a3);--butter:light-dark(#ffe39a,#5b4720);--ok:light-dark(#3fa56f,#67c992);--okB:light-dark(#e2f5e9,#1f3a2b);--wa:light-dark(#e09a14,#f2c14e);--waB:light-dark(#fff1cf,#45381a);--al:light-dark(#e2483f,#ff7a70);--alB:light-dark(#ffe1dd,#4a2320)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{word-break:keep-all;overflow-wrap:break-word;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.jua{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:10px;padding:14px 0}
+.top .jua{font-size:22px;color:var(--priD)}
+.top a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo{width:32px;height:32px}
+.note{background:var(--butter);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+#loading{text-align:center;padding:80px 0;color:var(--mut)}
+#loading .dots span{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pri);margin:0 4px;animation:b 1s infinite alternate}
+#loading .dots span:nth-child(2){animation-delay:.2s}#loading .dots span:nth-child(3){animation-delay:.4s}
+@keyframes b{to{transform:translateY(-10px);opacity:.4}}
+</style>
+<div class="wrap">
+  <header class="top"><a href="#" id="homeLink"><svg class="logo" viewBox="0 0 40 40"><circle cx="20" cy="22" r="15" fill="#ffd9b8"/><path d="M8 18a12 10 0 0 1 24 0z" fill="#ff7f5c"/><circle cx="20" cy="7" r="3" fill="#ff7f5c"/><circle cx="15" cy="23" r="1.8" fill="#3b2a21"/><circle cx="25" cy="23" r="1.8" fill="#3b2a21"/><path d="M16 28q4 3 8 0" stroke="#3b2a21" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span class="jua">냠냠 알러지 노트</span></a></header>
+  <div id="modeNote" class="note hide">아직 서버(Supabase) 연결 전이라 이 기기에만 저장돼요. 안내서대로 config.js를 채우면 아기 링크로 어느 기기에서든 이어서 기록할 수 있어요.</div>
+  <div id="loading"><div class="dots"><span></span><span></span><span></span></div><p>기록장을 펼치는 중이에요</p></div>
+</div>
+
+<style>
+#home .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;padding:12px 0 28px}
+#home h1{font-size:clamp(32px,6vw,48px)}
+#home .hero p{color:var(--mut);font-size:17px;margin:12px 0 0}
+.parade{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.parade svg{width:100%;height:auto;animation:bob 3s ease-in-out infinite}
+.parade svg:nth-child(2n){animation-delay:-1.5s}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,28px)}
+.panel h2{font-size:24px;margin-bottom:14px}
+.avs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:6px 0 16px}
+.avs button{border:3px solid transparent;border-radius:50%;padding:2px;background:none;aspect-ratio:1}
+.avs button[aria-pressed=true]{border-color:var(--pri);transform:scale(1.06)}
+.avs svg{width:100%;height:100%;display:block}
+label.f{display:block;font-weight:700;font-size:15px;margin:0 0 6px}
+.in{width:100%;min-height:48px;border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 14px;font-size:16px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:16px}
+.recent{margin-top:22px}
+.recent h3{font-size:19px;margin-bottom:10px}
+.rlist{display:flex;flex-wrap:wrap;gap:10px}
+.rlist a{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 16px 4px 4px;color:inherit;text-decoration:none;font-weight:700}
+.rlist svg{width:38px;height:38px}
+@media(max-width:600px){#home .hero{grid-template-columns:1fr}.parade{grid-template-columns:repeat(6,1fr)}.row2{grid-template-columns:1fr}.avs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<main id="home" class="wrap hide">
+  <section class="hero">
+    <div>
+      <h1>우리 아기 첫 맛, 하나씩 기록해요</h1>
+      <p>아바타와 이름을 정하면 아기만의 링크가 생겨요. 한국 이유식 식재료 123가지를 하나, 둘, 셋 걸음마하듯 먹어보며 반응을 남기고, 가족과 같은 링크로 함께 관리하세요.</p>
+    </div>
+    <div class="parade" id="parade"></div>
+  </section>
+  <div id="pfHome">
+    <form class="panel" id="pf" autocomplete="off">
+      <h2 id="pfTitle">아기 기록장 만들기</h2>
+      <label class="f">아바타 고르기</label>
+      <div class="avs" id="avs"></div>
+      <div class="row2">
+        <div><label class="f" for="pName">아기 이름(태명도 좋아요)</label><input class="in" id="pName" maxlength="20" required placeholder="예: 콩이"></div>
+        <div><label class="f" for="pBirth">태어난 날 (선택)</label><input class="in" id="pBirth" type="date"></div>
+      </div>
+      <button class="btn p" id="pfBtn" type="submit">기록장 만들고 링크 받기</button>
+    </form>
+  </div>
+  <div class="recent hide" id="recentBox"><h3>최근 열어본 아기</h3><div class="rlist" id="rlist"></div></div>
+  <p class="note" id="nfMsg" style="margin-top:16px" hidden>이 링크의 기록장을 찾지 못했어요. 링크 주소가 끝까지 정확히 복사됐는지 확인해 주세요.</p>
+</main>
+
+<style>
+.bcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(14px,3vw,28px);align-items:center;background:var(--card);border:2px solid var(--line);border-radius:28px;padding:clamp(16px,3vw,28px)}
+.bav{width:clamp(88px,16vw,132px)}
+.bav svg{width:100%;height:auto;display:block}
+.bname{font-size:clamp(30px,5vw,44px)}
+.bage{color:var(--mut);margin:6px 0 12px;line-height:1.45}.bage span{display:block}.bage .ag{color:var(--ink);font-size:17px}.bage .ag i{font-style:normal;color:var(--mut)}.bage .ag b{color:var(--priD)}.bage span:last-child{font-size:14px}
+.prog{display:flex;height:16px;border-radius:999px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;transition:width .5s}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:8px}
+.lg{border:0;background:none;padding:4px 6px;margin:-4px -2px;border-radius:10px;min-height:36px;display:inline-flex;align-items:center;cursor:pointer;color:inherit;font:inherit}.lg:hover{background:var(--bg)}.leg .lg:not(.steps){text-decoration:underline dotted var(--line);text-underline-offset:4px}
+.leg b{font-size:17px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts .btn{min-height:40px;font-size:14px;padding:0 14px}
+.keyb{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;width:100%;margin-top:12px;min-height:44px;padding:8px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-align:left}.keyb b{font-family:Jua,sans-serif;font-weight:400;font-size:17px;color:var(--ink);white-space:nowrap}.keyb span{flex:1 1 160px;font-size:14px}.keyb i{display:block;height:8px;border-radius:9px;background:var(--line);overflow:hidden;flex:1 1 100%}.keyb i u{display:block;height:100%;background:var(--al)}
+.chip{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-size:14px;margin:0 6px 6px 0}
+.chip.al{background:var(--alB);border-color:var(--al);color:var(--al)}
+.chip.wa{background:var(--waB);border-color:var(--wa)}
+.linkbox{margin-top:10px;font-size:13px;color:var(--mut);word-break:break-all}
+@media(max-width:600px){.bcard{grid-template-columns:1fr;text-align:center}.bav{margin:0 auto}.leg,.acts{justify-content:center}}
+</style>
+<main id="baby" class="wrap hide">
+  <section class="bcard">
+    <div class="bav" id="bAv"></div>
+    <div>
+      <h1 class="bname" id="bName"></h1>
+      <p class="bage" id="bAge"></p>
+      <div class="prog" id="prog" role="img"></div>
+      <div class="leg" id="leg"></div>
+      <button class="keyb" id="keyBox" type="button"></button>
+      <div class="acts">
+        <button class="btn p" id="copyBtn" type="button">아기 링크 복사</button>
+        <button class="btn" id="editBtn" type="button">프로필 수정</button>
+      </div>
+      <div class="linkbox hide" id="linkBox"></div>
+    </div>
+  </section>
+
+<style>
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 8px;margin-top:8px}
+.srch{position:relative}
+.srch svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--mut)}
+.srch .in{padding-left:44px;border-radius:999px;background:var(--card)}
+.fr{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.fr button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-size:14px}
+.fr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cnt{font-size:14px;color:var(--mut);margin:6px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding-bottom:20px}
+.tile{position:relative;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:20px;padding:14px 14px 12px;min-height:104px;display:flex;flex-direction:column;gap:2px;transition:transform .15s}
+.tile:hover{transform:translateY(-2px)}
+.tn{font-family:Jua,sans-serif;font-size:21px;line-height:1.15;overflow-wrap:anywhere}
+.tm{font-size:13px;color:var(--mut)}
+.tb{margin-top:auto;font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px}
+.risk{align-self:flex-start;margin-bottom:4px;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--alB);color:var(--al);font-weight:700}
+.s-ok{background:var(--okB);border-color:var(--ok)}.s-ok .tb{color:var(--ok)}
+.s-watch{background:var(--waB);border-color:var(--wa)}.s-watch .tb{color:var(--wa)}
+.s-alg{background:var(--alB);border-color:var(--al)}.s-alg .tb{color:var(--al)}
+.s-none .tb{color:var(--mut)}
+.stg{margin-top:22px}.stg h2{font-size:24px;margin-bottom:10px}
+.stabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:5px}
+.stabs button{min-height:52px;border:0;border-radius:13px;background:none;font-family:Jua,sans-serif;font-size:18px;line-height:1.1;padding:4px 2px;position:relative}
+.stabs button small{display:block;font-family:"Gowun Dodum",sans-serif;font-size:11px;color:var(--mut);margin-top:2px}
+.stabs button[aria-selected=true]{background:var(--pri);color:#fff}.stabs button[aria-selected=true] small{color:#fff}
+.stabs .now{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-family:"Gowun Dodum",sans-serif;font-size:10px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 6px;white-space:nowrap}
+.stip{margin-top:10px;background:light-dark(#fff1c9,#3a3023);border-radius:18px;padding:14px 16px;font-size:15px;line-height:1.5}.stip .sub{margin:2px 0 0;color:var(--mut);font-size:14px}.stip li{margin:3px 0}.stip .sm{margin:8px 0 0;color:var(--mut);font-size:13px}
+.stip:empty{display:none}.stip b{font-family:Jua,sans-serif;font-weight:400;font-size:18px}.stip ul{margin:8px 0 0;padding-left:18px}
+@media(max-width:420px){.stabs button{font-size:16px}.stabs button small{font-size:10px}}
+.cntrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.addb{min-height:40px;font-size:14px;padding:0 14px;border-style:dashed}.mine{align-self:flex-start;margin-bottom:4px;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--butter);font-weight:700}.src{font-size:13px;color:var(--mut);padding:0 0 10px}.src summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.src ul{margin:0;padding-left:18px}.src a{color:var(--priD)}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:40px 0}
+.foot{font-size:13px;color:var(--mut);border-top:2px dashed var(--line);padding:16px 0 40px}
+@media(max-width:420px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+  <nav class="vtabs" id="vtabs" role="tablist">
+    <button type="button" data-v="foods" aria-selected="true">식재료</button>
+    <button type="button" data-v="meals" aria-selected="false">기록 달력</button>
+    <button type="button" data-v="doc" aria-selected="false">진료 요약</button>
+  </nav>
+  <div id="vFoods">
+  <section class="stg">
+    <h2>시기별 추천 식재료</h2>
+    <div class="stabs" id="stabs" role="tablist"></div>
+    <div class="stip" id="stip"></div>
+    <div class="rec5" id="rec5"></div>
+  </section>
+  <section class="tools">
+    <div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="in" id="q" type="search" placeholder="식재료나 영양소 검색 (예: 소고기, 철분)"></div>
+    <div class="fr" id="fs"></div>
+    <div class="fr" id="fc"></div>
+  </section>
+  <div class="cntrow"><p class="cnt" id="cnt"></p><button class="btn addb" id="addBtn" type="button">+ 식재료 직접 추가</button></div>
+  <div class="stip hide" id="keyNote"><b>처음 줄 때는 이렇게 해 주세요</b><ul><li>컨디션 좋은 날, 낮 시간에</li><li>한 번에 한 가지, 아주 적은 양부터</li><li>견과류는 곱게 갈아서 섞어요</li><li>2~3일 지켜보는 걸 권장해요</li><li>심한 습진이 있다면 먼저 소아과 상담</li><li>숨이 차거나 얼굴이 부으면 바로 119</li></ul></div>
+  <section class="grid" id="grid"></section>
+  </div>
+  <section id="vMeals" class="hide">
+    <div class="cal">
+      <div class="calh"><button class="x" type="button" id="calPrev" aria-label="이전 달">‹</button><h2 id="calT"></h2><button class="x" type="button" id="calNext" aria-label="다음 달">›</button></div>
+      <div class="calw"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div class="cald" id="calD"></div>
+    </div>
+    <div class="calk"><span><i class="dot" style="background:var(--ok)"></i>괜찮아요</span><span><i class="dot" style="background:var(--wa)"></i>지켜보는 중</span><span><i class="dot" style="background:var(--al)"></i>알레르기</span><span><i class="dot" style="background:var(--mut)"></i>메모</span></div>
+    <h3 class="dayt" id="dayT"></h3>
+    <div class="dlist" id="dayList"></div>
+    <label class="f" for="dNote" style="margin-top:14px">이날 메모</label>
+    <textarea class="in" id="dNote" maxlength="500" placeholder="예: 소고기애호박죽 80ml, 잘 먹음"></textarea>
+    <div class="shf" style="margin-top:8px"><small id="dNoteS"></small><button class="btn" type="button" id="dNoteSave">메모 저장</button></div>
+  </section>
+  <section id="vDoc" class="hide">
+    <div class="docbar"><button class="btn p" type="button" id="docPrint">인쇄 · PDF 저장</button><button class="btn" type="button" id="docCopy">글자로 복사</button></div>
+    <article class="doc" id="docBody"></article>
+  </section>
+  <details class="src"><summary>참고한 자료</summary><ul>
+<li>하정훈, 『삐뽀삐뽀 119 이유식』 단계별 재료와 레시피 (초기~완료기)</li>
+<li><a href="https://www.ibabynews.com/news/articleView.html?idxno=106069">하정훈 원장 강연: 이유식 시작 시기와 알레르기 식품 (베이비뉴스, 2022)</a></li>
+<li>대한소아청소년과학회 이유식 권고</li>
+<li><a href="https://www.who.int/publications/i/item/9789240081864">WHO 영유아 보충식 가이드라인 (2023)</a></li>
+<li><a href="https://www.aap.org/en/news-room/news-releases/aap/2019/aap-clinical-report-highlights-early-introduction-of-peanut-based-foods-to-prevent-allergies">미국소아과학회(AAP) 알레르기 식품 조기 도입 임상 보고서</a></li>
+<li><a href="https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/">영국 NHS 아기에게 피해야 할 음식</a></li>
+<li><a href="https://www.fda.gov/food/consumers/advice-about-eating-fish">미국 FDA·EPA 생선 섭취 권고 (수은 낮은 생선)</a></li>
+<li><a href="https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=5212">질병관리청 국가건강정보포털 영유아 영양</a></li>
+<li>대한천식알레르기학회지, 「영유아 식품알레르기 예방을 위한 최신 의견: 수유와 이유식을 중심으로」</li>
+<li>식품의약품안전처, 영유아기 알레르기 유발 식품 안내</li></ul></details>
+  <p class="foot">도입 시기와 정보는 일반적인 안내예요. 아기마다 다르니 새 식재료는 한 번에 하나씩 소량부터 시작하고, 2~3일 지켜보는 걸 권장해요. 알레르기가 의심되면 소아청소년과와 상담하고, 숨쉬기 힘들어하거나 입술·얼굴이 붓거나 축 처지면 바로 119에 연락하세요.</p>
+</main>
+
+<style>
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(640px,100%);max-height:90vh;border-radius:28px;box-shadow:0 20px 60px #0004}
+dialog::backdrop{background:#3b2a2166}
+@media(max-width:600px){dialog{margin:auto 0 0;max-width:100%;border-radius:28px 28px 0 0;max-height:92vh}}
+.sh{padding:22px clamp(18px,4vw,30px) 26px}
+.shh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.shh h2{font-size:34px}
+.shh .x{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-size:22px;line-height:1;flex:none}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line)}
+.tag.r2{background:var(--alB);border-color:var(--al);color:var(--al);font-weight:700}
+.tag.r1{background:var(--waB);border-color:var(--wa)}
+.info{display:grid;gap:12px;margin:16px 0}
+.info div{background:var(--bg);border-radius:16px;padding:12px 14px}
+.info h3{font-size:16px;color:var(--priD);margin-bottom:4px}
+.info p{margin:0}
+.pairs button{border:2px solid var(--line);background:var(--card);border-radius:999px;min-height:36px;padding:0 12px;margin:4px 6px 0 0;font-size:14px}
+.rec{border-top:2px dashed var(--line);padding-top:16px}
+.wd{margin:-6px 0 14px;font-size:14px;color:var(--mut)}.wd b{color:var(--wa)}
+.rec h3{font-size:22px;margin-bottom:10px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.seg button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-size:14px;font-weight:700;padding:4px}
+.seg button[aria-pressed=true][data-s=none]{border-color:var(--ink)}
+.seg button[aria-pressed=true][data-s=ok]{background:var(--okB);border-color:var(--ok);color:var(--ok)}
+.seg button[aria-pressed=true][data-s=watch]{background:var(--waB);border-color:var(--wa);color:var(--wa)}
+.seg button[aria-pressed=true][data-s=alg]{background:var(--alB);border-color:var(--al);color:var(--al)}
+.syms button{min-height:36px;border-radius:999px;border:2px solid var(--line);background:var(--bg);padding:0 12px;margin:0 6px 6px 0;font-size:14px}
+.syms button[aria-pressed=true]{background:var(--alB);border-color:var(--al);color:var(--al)}
+select.in{appearance:auto}
+input.in[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:left;line-height:26px}
+input.in[type=date]::-webkit-date-and-time-value{text-align:left}
+input.in[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
+.plist{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;max-height:220px;overflow:auto}
+.plist button{min-height:40px;border-radius:999px;border:2px solid var(--line);background:var(--bg);padding:0 12px;font-size:14px}
+.plist button small{color:var(--mut);margin-left:4px}
+.plist button[aria-pressed=true]{border-color:var(--pri);background:var(--card);font-weight:700}
+.plist p{margin:4px 0;color:var(--mut);font-size:14px;width:100%}
+.ppre{background:var(--bg);border-radius:16px;padding:12px 14px;font-size:14px;margin-bottom:6px}
+.ppre b{font-family:Jua,sans-serif;font-weight:400;font-size:20px}
+.ppre p{margin:4px 0 0}
+#fMan summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--mut);font-size:14px}
+.steps{display:flex;align-items:center;gap:6px;flex-basis:100%;font-size:16px}.keyb small{color:var(--mut);font-size:13px}@media(max-width:600px){.steps{justify-content:center}}.steps svg{width:22px;height:22px;flex:none}
+textarea.in{min-height:84px;resize:vertical}
+.shf{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;align-items:center}
+.shf small{margin-right:auto;color:var(--mut)}
+@media(max-width:600px){.seg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:18px 0 0;background:var(--line);border-radius:999px;padding:4px}
+.vtabs button{min-height:44px;border:0;border-radius:999px;background:none;font-family:Jua,sans-serif;font-size:18px;color:var(--mut)}
+.vtabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 8px #0001}
+.rec5{margin-top:10px;background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:12px 14px}
+.rec5:empty{display:none}.rec5 b{font-family:Jua,sans-serif;font-weight:400;font-size:18px}
+.rec5 .rl{display:grid;gap:6px;margin-top:8px}
+.rec5 button{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:44px;border:0;border-radius:12px;background:var(--bg);padding:6px 12px;text-align:left}
+.rec5 button span{font-family:Jua,sans-serif;font-size:18px;flex:none}.rec5 button small{color:var(--mut);font-size:13px;text-align:left}
+.phs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.ph{width:76px;height:76px;border-radius:14px;border:2px solid var(--line);padding:0;overflow:hidden;background:var(--bg)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.phadd{width:76px;height:76px;border-radius:14px;border:2px dashed var(--line);display:grid;place-items:center;font-size:13px;color:var(--mut);cursor:pointer;text-align:center}
+.cal{margin-top:18px;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:14px}
+.calh{display:flex;justify-content:space-between;align-items:center}.calh .x{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-size:22px;line-height:1}.calh h2{font-size:24px}
+.calw,.cald{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.calw{font-size:12px;color:var(--mut);margin:10px 0 4px}.calw span:first-child{color:var(--al)}
+.cald button{min-height:48px;border:0;background:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 0 2px;font-size:15px}
+.cald button i{display:block;width:6px;height:6px;border-radius:50%;margin-top:3px}
+.cald .td span{font-weight:700;color:var(--priD)}
+.cald .sel{background:var(--ink);color:var(--bg)}.cald .sel span{color:var(--bg)}
+.calk{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:10px}
+.dayt{font-size:22px;margin:20px 0 10px}
+.dlist{display:grid;gap:8px}
+.drow{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px;min-height:52px}
+.drow b{font-family:Jua,sans-serif;font-weight:400;font-size:19px;margin-right:6px}.drow .pill{font-size:13px;font-weight:700}
+.drow p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.drow.s-ok{border-color:var(--ok)}.drow.s-ok .pill{color:var(--ok)}.drow.s-watch{border-color:var(--wa)}.drow.s-watch .pill{color:var(--wa)}.drow.s-alg{border-color:var(--al);background:var(--alB)}.drow.s-alg .pill{color:var(--al)}
+.docbar{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.doc{background:#fff;color:#222;border-radius:20px;padding:clamp(18px,4vw,32px);border:2px solid var(--line)}
+.doc h2{font-size:26px;color:#222}.doc .meta{color:#555;margin:6px 0 0;font-size:14px}
+.doc h3{font-size:19px;margin:22px 0 8px;padding-top:14px;border-top:1px solid #e6e0d8;color:#222}
+.doc .it{padding:8px 0;border-bottom:1px dashed #e6e0d8}.doc .it:last-child{border:0}
+.doc .it b{font-size:16px}.doc .it .d{color:#666;font-size:13px;margin-left:6px}
+.doc .it p{margin:4px 0 0;font-size:14px}.doc .sy{color:#c0392b;font-size:14px}
+.doc .thumbs{display:flex;gap:6px;margin-top:6px}.doc .thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px}
+.doc table{width:100%;border-collapse:collapse;font-size:14px}.doc td{padding:6px 4px;border-bottom:1px solid #eee;vertical-align:top}.doc td:first-child{white-space:nowrap;color:#555;width:7.5em}
+.doc .dn{color:#777;font-size:12px;margin-top:18px}
+@media print{body{background:#fff}body *{visibility:hidden}#vDoc,#vDoc *{visibility:visible}#vDoc{position:absolute;inset:0 0 auto 0}.docbar{display:none}.doc{border:0;padding:0}.toast{display:none}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:50;font-weight:700;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+<dialog id="sh"><div class="sh" id="shBody"></div></dialog>
+<dialog id="fd"><form class="sh" id="ff" autocomplete="off"><div class="shh"><h2 id="ffT">식재료 추가</h2><button class="x" type="button" id="fdX" aria-label="닫기">×</button></div>
+  <div id="pick">
+    <label class="f" for="fQ" style="margin-top:14px">어떤 식재료를 추가할까요?</label>
+    <input class="in" id="fQ" type="search" placeholder="이름을 입력하면 목록이 떠요 (예: 체리, 삼치)">
+    <div class="plist" id="fList"></div>
+    <div class="ppre hide" id="fPrev"></div>
+  </div>
+  <details id="fMan"><summary>정보 직접 고치기</summary>
+  <div style="display:grid;gap:12px;margin-top:10px">
+    <div><label class="f" for="fN">이름</label><input class="in" id="fN" maxlength="20" placeholder="예: 비트잎"></div>
+    <div class="row2" style="margin:0"><div><label class="f" for="fC">분류</label><select class="in" id="fC"></select></div><div><label class="f" for="fS">시작 시기</label><select class="in" id="fS"></select></div></div>
+    <div><label class="f" for="fR">알레르기 위험</label><select class="in" id="fR"><option value="0">알레르기 적음</option><option value="1">반응 주의</option><option value="2">주요 알레르기 식품</option></select></div>
+    <div><label class="f" for="fNu">주요 영양소</label><input class="in" id="fNu" maxlength="80" placeholder="예: 철분, 비타민C"></div>
+    <div><label class="f" for="fB">좋은 점</label><input class="in" id="fB" maxlength="120"></div>
+    <div><label class="f" for="fP">궁합 좋은 식재료 (쉼표로 구분)</label><input class="in" id="fP" maxlength="80" placeholder="예: 소고기, 감자"></div>
+    <div><label class="f" for="fCa">주의할 점</label><input class="in" id="fCa" maxlength="120"></div>
+  </div></details>
+  <div class="shf"><button class="btn" type="button" id="fDel" style="margin-right:auto;color:var(--al)">삭제</button><button class="btn p" type="submit" id="fSave">저장하기</button></div>
+</form></dialog>
+<dialog id="ed"><div class="sh"><div class="shh"><h2>프로필 수정</h2><button class="x" type="button" id="edX" aria-label="닫기">×</button></div><div id="edBody" style="margin-top:12px"></div></div></dialog>
+<dialog id="pv"><div class="sh"><div class="shh"><h2 id="pvT">사진</h2><button class="x" type="button" id="pvX" aria-label="닫기">×</button></div><img id="pvImg" alt="" style="width:100%;border-radius:16px;margin-top:12px;display:block"><div class="shf"><button class="btn" type="button" id="pvDel" style="color:var(--al)">사진 삭제</button></div></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="foods.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const CFG = window.APP_CONFIG || {};
+const BASE = (window.FOODS_RAW||'').trim().split('\n').map(l=>{const a=l.split('|');return{id:a[0],n:a[1],c:a[2],s:+a[3],nu:a[4],b:a[5],p:a[6].split(',').map(x=>x.trim()).filter(Boolean),ca:a[7],r:+a[8]}});
+const CATS = {곡:'곡류',채:'채소·버섯',과:'과일',육:'고기',해:'해산물',콩:'콩·견과',알:'알·유제품',기:'기름·기타'};
+const ST = {none:'아직이에요',ok:'괜찮아요',watch:'지켜보는 중',alg:'알레르기'};
+const STC = {ok:'var(--ok)',watch:'var(--wa)',alg:'var(--al)'};
+const STAGE = ['','초기 (만 6개월)','중기 (만 7~8개월)','후기 (만 9~11개월)','완료기 (만 12~18개월)'];
+const EXTRA = (window.EXTRA_RAW||'').trim().split('\n').filter(Boolean).map(l=>{const a=l.split('|');return{n:a[0],c:a[1],s:+a[2],nu:a[3],b:a[4],p:a[5].split(',').map(x=>x.trim()).filter(Boolean),ca:a[6],r:+a[7]}});
+const FOOT='<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15" rx="5" ry="6.5" fill="#ff9b7d"/><circle cx="7.5" cy="6.5" r="1.8" fill="#ff9b7d"/><circle cx="11" cy="4.6" r="2" fill="#ff9b7d"/><circle cx="14.8" cy="5" r="1.8" fill="#ff9b7d"/><circle cx="17.6" cy="7.4" r="1.5" fill="#ff9b7d"/></svg>';
+const STG = ['','초기','중기','후기','완료기'];
+const RISK = ['알레르기 적음','반응 주의','주요 알레르기 식품'];
+const SYM = ['두드러기','발진','입 주변 붉음','가려움','구토','설사','변 변화','기침·쌕쌕','눈·입술 부음','보챔'];
+const AV = [{k:'bunny',bg:'#ffd6e0'},{k:'bear',bg:'#f6dcb9'},{k:'chick',bg:'#fff0a3'},{k:'cat',bg:'#d8e4ff'},{k:'frog',bg:'#cdeccf'},{k:'bonnet',bg:'#e9dbff'}];
+const ID_RE = /^[a-z0-9]{16,40}$/;
+
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const rid=(n)=>{const r=new Uint8Array(n);crypto.getRandomValues(r);return Array.from(r,x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('')};
+
+// ---------- 저장소: Supabase(설정 시) 또는 이 기기 ----------
+let sb=null;
+try{ if(CFG.SUPABASE_URL&&CFG.SUPABASE_KEY&&window.supabase) sb=window.supabase.createClient(String(CFG.SUPABASE_URL).trim().replace(/\/rest\/v1\/?$/,'').replace(/\/$/,''),CFG.SUPABASE_KEY,{auth:{persistSession:false}}); }catch{sb=null}
+async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args);if(error)throw error;return data}
+const API = sb ? {
+  create:(id,p)=>rpc('create_baby',{p_id:id,p_name:p.name,p_av:p.av,p_birth:p.birth||null}),
+  load:async id=>{const d=await rpc('get_baby',{p_id:id});return d&&d.baby?d:null},
+  updateBaby:(id,p)=>rpc('update_baby',{p_id:id,p_name:p.name,p_av:p.av,p_birth:p.birth||null}),
+  saveRec:(id,fid,r)=>rpc('save_record',{p_id:id,p_food:fid,p_st:r?r.st:'none',p_date:r&&r.date||null,p_sym:r?r.sym:[],p_note:r?r.note:''}),
+  saveFood:(id,fid,f)=>f?rpc('save_food',{p_id:id,p_food:fid,p_data:f}):rpc('delete_food',{p_id:id,p_food:fid}),
+  saveNote:(id,day,note)=>rpc('save_note',{p_id:id,p_day:day,p_note:note}),
+  addPhoto:(id,pid,fid,day,data)=>rpc('add_photo',{p_id:id,p_photo:pid,p_food:fid,p_day:day,p_data:data}),
+  getPhoto:(id,pid)=>rpc('get_photo',{p_id:id,p_photo:pid}),
+  delPhoto:(id,pid)=>rpc('delete_photo',{p_id:id,p_photo:pid})
+} : {
+  create:async(id,p)=>lsSet('bf:'+id,{baby:p,records:{},foods:{}}),
+  load:async id=>lsGet('bf:'+id,null),
+  updateBaby:async(id,p)=>{const d=lsGet('bf:'+id,null);if(d){d.baby=p;lsSet('bf:'+id,d)}},
+  saveRec:async(id,fid,r)=>{const d=lsGet('bf:'+id,null);if(!d)return;if(r)d.records[fid]={...r,up:today()};else delete d.records[fid];lsSet('bf:'+id,d)},
+  saveFood:async(id,fid,f)=>{const d=lsGet('bf:'+id,null);if(!d)return;if(f)d.foods[fid]=f;else{delete d.foods[fid];delete d.records[fid]}lsSet('bf:'+id,d)},
+  saveNote:async(id,day,note)=>{const d=lsGet('bf:'+id,null);if(!d)return;d.notes=d.notes||{};if(note.trim())d.notes[day]=note.trim();else delete d.notes[day];lsSet('bf:'+id,d)},
+  addPhoto:async(id,pid,fid,day,data)=>{localStorage.setItem('bfp:'+pid,data);const d=lsGet('bf:'+id,null);if(!d)return;d.photos=d.photos||{};d.photos[pid]={food:fid,day};lsSet('bf:'+id,d)},
+  getPhoto:async(id,pid)=>{try{return localStorage.getItem('bfp:'+pid)}catch{return null}},
+  delPhoto:async(id,pid)=>{try{localStorage.removeItem('bfp:'+pid)}catch{}const d=lsGet('bf:'+id,null);if(d&&d.photos){delete d.photos[pid];lsSet('bf:'+id,d)}}
+};
+
+function avatar(k){
+  const a=AV.find(x=>x.k===k)||AV[0];let back='',front='';
+  if(a.k==='bunny')back='<ellipse cx="36" cy="22" rx="9" ry="20" fill="#fff"/><ellipse cx="36" cy="24" rx="4.5" ry="13" fill="#ffb3c4"/><ellipse cx="64" cy="22" rx="9" ry="20" fill="#fff"/><ellipse cx="64" cy="24" rx="4.5" ry="13" fill="#ffb3c4"/>';
+  if(a.k==='bear')back='<circle cx="27" cy="34" r="12" fill="#b9794a"/><circle cx="27" cy="34" r="6" fill="#efc193"/><circle cx="73" cy="34" r="12" fill="#b9794a"/><circle cx="73" cy="34" r="6" fill="#efc193"/>';
+  if(a.k==='chick')front='<path d="M44 30q2-12 6-2q3-12 7 1q5-7 3 4" fill="#ffc93c"/><path d="M47 69l3 3 3-3z" fill="#ff9a3c"/>';
+  if(a.k==='cat')back='<path d="M22 46L26 18L46 34Z" fill="#8f9cc4"/><path d="M78 46L74 18L54 34Z" fill="#8f9cc4"/><path d="M27 38L28 25L38 33Z" fill="#ffc2cf"/><path d="M73 38L72 25L62 33Z" fill="#ffc2cf"/>';
+  if(a.k==='frog')back='<circle cx="50" cy="56" r="38" fill="#7cc77f"/><circle cx="32" cy="24" r="11" fill="#7cc77f"/><circle cx="68" cy="24" r="11" fill="#7cc77f"/><circle cx="32" cy="23" r="6" fill="#fff"/><circle cx="68" cy="23" r="6" fill="#fff"/><circle cx="32" cy="24" r="3" fill="#2d3b2d"/><circle cx="68" cy="24" r="3" fill="#2d3b2d"/>';
+  if(a.k==='bonnet')front='<path d="M18 58a32 34 0 0 1 64 0q-8-20-32-20t-32 20z" fill="#b58cf0"/><circle cx="20" cy="66" r="5" fill="#ffd36e"/><circle cx="80" cy="66" r="5" fill="#ffd36e"/>';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="${a.bg}"/>${back}<circle cx="50" cy="60" r="30" fill="#ffe0c6"/><path d="M50 30q-6 6 0 9" stroke="#3b2a21" stroke-width="2" fill="none" stroke-linecap="round"/>${front}<circle cx="40" cy="58" r="3.4" fill="#3b2a21"/><circle cx="60" cy="58" r="3.4" fill="#3b2a21"/><circle cx="41.2" cy="56.8" r="1" fill="#fff"/><circle cx="61.2" cy="56.8" r="1" fill="#fff"/><ellipse cx="33" cy="67" rx="5.5" ry="3.4" fill="#ff9e9e" opacity=".7"/><ellipse cx="67" cy="67" rx="5.5" ry="3.4" fill="#ff9e9e" opacity=".7"/>${a.k==='chick'?'':'<path d="M45 69q5 5 10 0" stroke="#3b2a21" stroke-width="2.2" fill="none" stroke-linecap="round"/>'}</svg>`;
+}
+
+let id=null, prof=null, recs={}, mine={}, notes={}, photos={}, FOODS=BASE, view='foods', calY=0, calM=0, selDay='', pvId=null;
+const phCache={};
+let q='', fs='all', fc='all', stab='all', stabSet=false, curF=null, draft=null, pickAv='bunny', pfMode='new', saving=false, editFid=null;
+
+function show(w){for(const s of ['#loading','#home','#baby'])$(s).classList.toggle('hide',s!==w)}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
+const linkOf=i=>location.origin+location.pathname+'#'+i;
+function rebuild(){FOODS=[...BASE,...Object.entries(mine).map(([k,f])=>({id:k,mine:true,n:String(f.n||''),c:CATS[f.c]?f.c:'기',s:+f.s||1,nu:String(f.nu||''),b:String(f.b||''),p:Array.isArray(f.p)?f.p.map(String):[],ca:String(f.ca||''),r:+f.r||0}))]}
+const byName=n=>FOODS.find(f=>f.n===n);
+
+// ---------- 홈 ----------
+$('#parade').innerHTML=AV.map(a=>avatar(a.k)).join('');
+function renderAvs(){$('#avs').innerHTML=AV.map(a=>`<button type="button" data-k="${a.k}" aria-pressed="${a.k===pickAv}" aria-label="${a.k}">${avatar(a.k)}</button>`).join('')}
+$('#avs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pickAv=b.dataset.k;renderAvs()});
+function showHome(nf){
+  pfMode='new';$('#pfHome').appendChild($('#pf'));
+  $('#pfTitle').textContent='아기 기록장 만들기';$('#pfBtn').textContent='기록장 만들고 링크 받기';
+  $('#pName').value='';$('#pBirth').value='';pickAv='bunny';renderAvs();
+  $('#nfMsg').hidden=!nf;
+  const rec=lsGet('bf:recent',[]);
+  $('#recentBox').classList.toggle('hide',!rec.length);
+  $('#rlist').innerHTML=rec.map(r=>`<a href="#${esc(r.id)}">${avatar(r.av)}${esc(r.name)}</a>`).join('');
+  show('#home');
+}
+function remember(){const rec=lsGet('bf:recent',[]).filter(r=>r.id!==id);rec.unshift({id,name:prof.name,av:prof.av});lsSet('bf:recent',rec.slice(0,8))}
+$('#pf').addEventListener('submit',async e=>{
+  e.preventDefault();if(saving)return;
+  const name=$('#pName').value.trim();if(!name){$('#pName').focus();return}
+  saving=true;$('#pfBtn').disabled=true;
+  try{
+    if(pfMode==='new'){
+      const nid=rid(20),p={name,av:pickAv,birth:$('#pBirth').value||''};
+      await API.create(nid,p);location.hash=nid;toast('기록장이 만들어졌어요! 링크를 복사해 두세요');
+    }else{
+      const p={...prof,name,av:pickAv,birth:$('#pBirth').value||''};
+      await API.updateBaby(id,p);prof=p;remember();renderHead();renderStages();$('#ed').close();toast('프로필을 바꿨어요');
+    }
+  }catch(err){console.error(err);toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요')}
+  saving=false;$('#pfBtn').disabled=false;
+});
+
+// ---------- 아기 기록장 ----------
+async function openBaby(nid,quiet){
+  if(!quiet)show('#loading');
+  let d=null;
+  try{d=await API.load(nid)}catch(err){console.error(err);if(!quiet){showHome(true);toast('불러오지 못했어요. 인터넷 연결을 확인해 주세요')}return}
+  if(!d){if(!quiet)showHome(true);return}
+  id=nid;prof={name:d.baby.name,av:d.baby.av,birth:d.baby.birth||'',created:d.baby.created||''};
+  recs=d.records||{};mine=d.foods||{};notes=d.notes||{};photos=d.photos||{};rebuild();
+  if(!stabSet){stabSet=true;const ns=nowStage();if(ns)stab=String(ns)}
+  remember();renderHead();renderStages();renderFilters();renderStats();renderGrid();renderView();
+  if(!quiet)show('#baby');
+}
+const TIPS={
+ 1:['초기 · 만 6개월','하루 1번, 한 숟가락부터','<li>새 재료는 한 번에 한 가지씩 (2~3일 관찰 권장)</li><li>묽은 미음보다 곱게 간 죽, 잡곡도 좋아요</li><li>철분을 위해 소고기는 일찍, 자주</li>'],
+ 2:['중기 · 만 7~8개월','하루 2번, 혀로 으깰 정도로','<li>두부·달걀·생선으로 단백질을 넓혀요</li><li>알레르기 식품도 늦추지 말고 조금씩</li><li>입자를 조금씩 키워 씹는 연습</li>'],
+ 3:['후기 · 만 9~11개월','하루 3번, 무른밥과 핑거푸드','<li>잇몸으로 으깰 수 있는 크기로</li><li>스스로 집어 먹는 연습을 해요</li><li>통 견과·포도알은 질식 주의</li>'],
+ 4:['완료기 · 만 12~18개월','진밥, 가족 식사에 가까워져요','<li>간은 아주 싱겁게</li><li>꿀과 생우유는 돌 이후부터</li><li>가족 반찬을 덜 짜게 덜어 줘요</li>']};
+function nowStage(){if(!prof||!prof.birth)return 0;const b=new Date(prof.birth+'T00:00'),n=new Date();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;return m<7?1:m<9?2:m<12?3:4}
+function renderStages(){
+  const ns=nowStage(),L=[['all','전체','123가지'],['1','초기','6개월'],['2','중기','7~8개월'],['3','후기','9~11개월'],['4','완료기','12개월~']];
+  $('#stabs').innerHTML=L.map(([k,t,sm])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${stab===k}">${String(ns)===k?'<span class="now">지금</span>':''}${t}<small>${k==='all'?FOODS.length+'가지':sm}</small></button>`).join('');
+  const tp=TIPS[stab];
+  $('#stip').innerHTML=tp?`<b>${tp[0]}</b><p class="sub">${tp[1]}</p><ul>${tp[2]}</ul><p class="sm">새로 시작하기 좋은 재료 ${FOODS.filter(f=>f.s===+stab).length}가지 · 앞 시기 재료도 계속 먹어요</p>`:'';
+}
+function renderHead(){
+  $('#bAv').innerHTML=avatar(prof.av);$('#bName').textContent=prof.name;
+  let age='';
+  if(prof.birth){const b=new Date(prof.birth+'T00:00'),n=new Date();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;const dd=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-b)/864e5)+1;if(m>=0)age=`<span class="ag">생후 ${m}개월 <i>·</i> 태어난 지 <b>${dd}</b>일째</span>`}
+  $('#bAge').innerHTML=age+'<span>이유식 알레르기 기록장</span>';
+  $('#linkBox').textContent=linkOf(id);
+}
+function renderStats(){
+  renderRec();
+  const c={ok:0,watch:0,alg:0},N=FOODS.length;
+  for(const f of FOODS){const s=recs[f.id]?.st;if(c[s]!==undefined)c[s]++}
+  const t=c.ok+c.watch+c.alg;
+  $('#prog').innerHTML=['ok','watch','alg'].map(s=>`<i style="width:${N?c[s]/N*100:0}%;background:${STC[s]}"></i>`).join('');
+  $('#prog').setAttribute('aria-label',`${N}가지 중 ${t}가지 먹어봄`);
+  $('#leg').innerHTML=`<button type="button" class="steps lg" data-fs="tried">${FOOT}<span><b>${t}</b>걸음 / ${N}걸음</span></button>`+['ok','watch','alg'].map(s=>`<button type="button" class="lg" data-fs="${s}"><i class="dot" style="background:${STC[s]}"></i>${ST[s]} ${c[s]}</button>`).join('');
+  const key=FOODS.filter(f=>f.r===2),kd=key.filter(f=>recs[f.id]?.st&&recs[f.id].st!=='none').length;
+  $('#keyBox').innerHTML=`<b>알레르기 주의 식품 ${key.length}가지</b><span>처음 줄 때 더 천천히 살펴볼 식품이에요<br><small>먹여본 것 ${kd}가지</small></span>`;
+}
+function renderFilters(){
+  const fsL=[['all','전체'],['tried','먹어봤어요'],['none','아직이에요'],['ok','괜찮아요'],['watch','지켜보는 중'],['alg','알레르기']];
+  $('#fs').innerHTML=fsL.map(([k,t])=>`<button data-k="${k}" aria-pressed="${fs===k}">${t}</button>`).join('');
+  const cl=[['all','모든 재료'],['key','알레르기 주의'],...Object.entries(CATS)];if(Object.keys(mine).length)cl.push(['mine','직접 추가']);
+  $('#fc').innerHTML=cl.map(([k,t])=>`<button data-k="${k}" aria-pressed="${fc===k}">${t}</button>`).join('');
+}
+function renderGrid(){
+  const qq=q.trim();
+  const list=FOODS.filter(f=>(stab==='all'||f.s===+stab)&&(fc==='all'||(fc==='mine'?f.mine:fc==='key'?f.r===2:f.c===fc))&&(fs==='all'||(fs==='tried'?(recs[f.id]?.st||'none')!=='none':(recs[f.id]?.st||'none')===fs))&&(!qq||f.n.includes(qq)||f.nu.includes(qq)||CATS[f.c].includes(qq)));
+  $('#cnt').textContent=`${stab==='all'?'':['','초기','중기','후기','완료기'][+stab]+' · '}${list.length}가지 식재료`;
+  $('#keyNote').classList.toggle('hide',fc!=='key');
+  $('#grid').innerHTML=list.length?list.map(f=>{
+    const r=recs[f.id]||{},st=r.st||'none';
+    const badge=f.mine?'<span class="mine">직접 추가</span>':f.r===2?'<span class="risk">알레르기 주의</span>':'';
+    return `<button class="tile s-${st}" data-id="${esc(f.id)}">${badge}<span class="tn">${esc(f.n)}</span><span class="tm">${CATS[f.c]} · ${STG[f.s]||''}</span><span class="tb">${st!=='none'?`<i class="dot" style="background:${STC[st]}"></i>`:''}${ST[st]}${watchDay(r)?` · ${watchDay(r)}일째`:r.date&&st!=='none'?` · ${esc(String(r.date).slice(5).replace('-','/'))}`:''}</span></button>`;
+  }).join(''):qq?`<p class="empty">'${esc(qq)}'는 목록에 없어요.<br><button class="btn" type="button" id="emptyAdd" style="margin-top:10px">'${esc(qq)}' 추가하기</button></p>`:`<p class="empty">이 조건에 맞는 식재료가 없어요.<br><button class="btn" type="button" id="emptyReset" style="margin-top:10px">조건 모두 풀기</button></p>`;
+}
+$('#stabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stab=b.dataset.k;renderStages();renderRec();renderGrid()});
+$('#q').addEventListener('input',e=>{q=e.target.value;renderGrid()});
+$('#fs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fs=b.dataset.k;renderFilters();renderGrid()});
+$('#fc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fc=b.dataset.k;renderFilters();renderGrid()});
+$('#grid').addEventListener('click',e=>{if(e.target.id==='emptyAdd'){openFoodForm(null,q.trim());return}if(e.target.id==='emptyReset'){jumpTo('all','all');return}const b=e.target.closest('.tile');if(b)openFood(b.dataset.id)});
+function jumpTo(f,c){view='foods';stab='all';fs=f;fc=c;q='';$('#q').value='';renderView();renderStages();renderFilters();renderGrid();setTimeout(()=>scrollTo({top:$('.stg').getBoundingClientRect().bottom+scrollY+4,behavior:'smooth'}),30)}
+$('#leg').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');if(b)jumpTo(b.dataset.fs,'all')});
+$('#keyBox').addEventListener('click',()=>jumpTo('all','key'));
+
+// ---------- 식재료 상세 + 기록 ----------
+function openFood(fid){
+  curF=FOODS.find(f=>f.id===fid);if(!curF)return;
+  const r=recs[fid]||{};
+  draft={st:r.st||'none',date:r.date||'',sym:[...(r.sym||[])],note:r.note||'',up:r.up||''};
+  renderSheet();const d=$('#sh');if(!d.open)d.showModal();d.scrollTop=0;
+}
+function renderSheet(){
+  const f=curF,d=draft;
+  $('#shBody').innerHTML=`
+  <div class="shh"><div><h2>${esc(f.n)}</h2>
+    <div class="tags"><span class="tag">${CATS[f.c]}</span><span class="tag">${STAGE[f.s]||''}</span><span class="tag r${f.r}">${RISK[f.r]||''}</span>${f.mine?'<span class="tag">직접 추가</span>':''}</div></div>
+    <button class="x" type="button" data-a="close" aria-label="닫기">×</button></div>
+  <div class="info">
+    ${f.nu?`<div><h3>주요 영양소</h3><p>${esc(f.nu)}</p></div>`:''}
+    ${f.b?`<div><h3>좋은 점</h3><p>${esc(f.b)}</p></div>`:''}
+    ${f.p.length?`<div class="pairs"><h3>궁합 좋은 식재료</h3>${f.p.map(n=>{const g=byName(n);return g?`<button type="button" data-go="${esc(g.id)}">${esc(n)}</button>`:`<span class="chip">${esc(n)}</span>`}).join('')}</div>`:''}
+    ${f.ca?`<div><h3>주의할 점</h3><p>${esc(f.ca)}</p></div>`:''}
+    ${f.mine?`<button class="btn" type="button" data-a="editfood">이 식재료 정보 수정</button>`:''}
+  </div>
+  <div class="rec"><h3>${esc(prof.name)}의 기록</h3>
+    <div class="seg">${Object.entries(ST).map(([k,t])=>`<button type="button" data-s="${k}" aria-pressed="${d.st===k}">${t}</button>`).join('')}</div>${watchDay(recs[f.id])&&d.st==='watch'?`<p class="wd">${esc(String(recs[f.id].date).slice(5).replace('-','/'))}부터 지켜본 지 <b>${watchDay(recs[f.id])}일째</b>예요. 괜찮다면 '괜찮아요'로 바꿔 주세요.</p>`:''}
+    <div class="row2"><div><label class="f" for="rDate">처음 먹은 날</label><input class="in" id="rDate" type="date" value="${esc(d.date)}"></div><div></div></div>
+    <label class="f">보인 반응 (있다면 골라주세요)</label>
+    <div class="syms">${SYM.map(s=>`<button type="button" data-y="${esc(s)}" aria-pressed="${d.sym.includes(s)}">${esc(s)}</button>`).join('')}</div>
+    <label class="f" for="rNote" style="margin-top:8px">특이사항 메모</label>
+    <textarea class="in" id="rNote" maxlength="1000" placeholder="예: 먹고 30분 뒤 입 주변이 살짝 붉어졌다가 1시간 뒤 가라앉음">${esc(d.note)}</textarea>
+    <label class="f" style="margin-top:12px">반응 사진 <small style="font-weight:400;color:var(--mut)">두드러기는 금방 사라지니 찍어 두면 진료에 도움이 돼요</small></label>
+    <div class="phs">${phList(f.id).map(p=>`<button type="button" class="ph" data-ph="${esc(p)}" aria-label="사진 크게 보기"><img data-pid="${esc(p)}" alt=""></button>`).join('')}<label class="phadd">+ 사진<input type="file" accept="image/*" id="phIn" hidden></label></div>
+    <div class="shf"><small>${d.up?'마지막 기록 '+esc(d.up):''}</small><button class="btn" type="button" data-a="close">닫기</button><button class="btn p" type="button" data-a="save">저장하기</button></div>
+  </div>`;
+  loadImgs($('#shBody'));
+}
+$('#sh').addEventListener('click',e=>{
+  if(e.target===$('#sh')){$('#sh').close();return}
+  const t=e.target.closest('button');if(!t)return;const d=draft;
+  if(t.dataset.s){d.st=t.dataset.s;if(d.st!=='none'&&!$('#rDate').value)$('#rDate').value=today();d.date=$('#rDate').value;d.note=$('#rNote').value;renderSheet()}
+  else if(t.dataset.y){const y=t.dataset.y;d.sym=d.sym.includes(y)?d.sym.filter(x=>x!==y):[...d.sym,y];t.setAttribute('aria-pressed',d.sym.includes(y))}
+  else if(t.dataset.ph)openPhoto(t.dataset.ph);
+  else if(t.dataset.go)openFood(t.dataset.go);
+  else if(t.dataset.a==='close')$('#sh').close();
+  else if(t.dataset.a==='save')saveRec();
+  else if(t.dataset.a==='editfood'){$('#sh').close();openFoodForm(curF.id)}
+});
+async function saveRec(){
+  if(saving)return;saving=true;
+  const d=draft;d.date=$('#rDate').value;d.note=$('#rNote').value.trim();
+  const empty=d.st==='none'&&!d.note&&!d.sym.length;
+  const rec=empty?null:{st:d.st,date:d.date,sym:d.sym,note:d.note};
+  const tried=()=>FOODS.filter(f=>recs[f.id]?.st&&recs[f.id].st!=='none').length,before=tried();
+  try{
+    await API.saveRec(id,curF.id,rec);
+    if(rec)recs[curF.id]={...rec,up:today()};else delete recs[curF.id];
+    renderStats();renderGrid();if(view==='meals')renderMeals();if(view==='doc')renderDoc();$('#sh').close();
+    const after=tried(),ms=[1,10,30,50,80,100,FOODS.length].find(m=>before<m&&after>=m);
+    toast(d.st==='alg'?'알레르기로 기록했어요. 소아과 상담 때 보여주세요':ms===1?'첫 걸음을 뗐어요!':ms?`${ms}걸음째예요. 천천히 잘 가고 있어요`:'기록했어요');
+  }catch(err){console.error(err);toast('저장하지 못했어요. 다시 시도해 주세요')}
+  saving=false;
+}
+
+// ---------- 식재료 직접 추가 / 수정 ----------
+$('#fC').innerHTML=Object.entries(CATS).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
+$('#fS').innerHTML=STAGE.slice(1).map((t,i)=>`<option value="${i+1}">${t}</option>`).join('');
+let picked=null;
+function fillForm(f){$('#fN').value=f.n||'';$('#fC').value=f.c||'채';$('#fS').value=String(f.s||1);$('#fR').value=String(f.r||0);
+  $('#fNu').value=f.nu||'';$('#fB').value=f.b||'';$('#fP').value=(f.p||[]).join(', ');$('#fCa').value=f.ca||''}
+function renderPick(){
+  const qq=$('#fQ').value.trim(),have=new Set(FOODS.map(f=>f.n));
+  const list=EXTRA.filter(f=>!have.has(f.n)&&(!qq||f.n.includes(qq)));
+  const inMain=qq&&FOODS.find(f=>f.n===qq);
+  let h=list.map(f=>`<button type="button" data-n="${esc(f.n)}" aria-pressed="${picked&&picked.n===f.n}">${esc(f.n)}<small>${CATS[f.c]||''}</small></button>`).join('');
+  if(inMain)h=`<p>'${esc(qq)}'는 이미 목록에 있어요. 검색창에서 찾아보세요.</p>`+h;
+  else if(qq&&!list.some(f=>f.n===qq))h+=`<button type="button" data-new="1">+ '${esc(qq)}' 새로 만들기<small>정보 직접 입력</small></button>`;
+  if(!h)h='<p>추가할 수 있는 후보를 모두 넣었어요.</p>';
+  $('#fList').innerHTML=h;
+}
+function showPrev(f){
+  $('#fPrev').classList.remove('hide');
+  $('#fPrev').innerHTML=`<b>${esc(f.n)}</b> · ${CATS[f.c]||''} · ${STAGE[f.s]||''}${f.r===2?' · 주요 알레르기 식품':''}<p><b style="font-size:14px;font-family:inherit;font-weight:700">영양소</b> ${esc(f.nu)}</p><p>${esc(f.b)}</p><p style="color:var(--mut)">주의: ${esc(f.ca)}</p>`;
+}
+$('#fQ').addEventListener('input',()=>{picked=null;$('#fPrev').classList.add('hide');renderPick()});
+$('#fList').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.new){picked=null;fillForm({n:$('#fQ').value.trim()});$('#fPrev').classList.add('hide');$('#fMan').open=true;$('#fN').focus();return}
+  picked=EXTRA.find(f=>f.n===b.dataset.n);if(!picked)return;
+  fillForm(picked);showPrev(picked);$('#fMan').open=false;renderPick();
+});
+function openFoodForm(fid,preset){
+  editFid=fid||null;const f=fid?mine[fid]:{};picked=null;
+  $('#pick').classList.toggle('hide',!!fid);$('#fMan').open=!!fid;$('#fPrev').classList.add('hide');
+  $('#fQ').value=preset||'';if(!fid){renderPick();const m=preset&&EXTRA.find(x=>x.n===preset);if(m){picked=m;fillForm(m);showPrev(m);renderPick()}}
+  $('#ffT').textContent=fid?'식재료 정보 수정':'식재료 추가하기';
+  if(fid||!picked)fillForm(f);
+  $('#fDel').classList.toggle('hide',!fid);$('#fd').showModal();
+}
+$('#addBtn').addEventListener('click',()=>openFoodForm(null));
+$('#fdX').addEventListener('click',()=>$('#fd').close());
+$('#ff').addEventListener('submit',async e=>{
+  e.preventDefault();if(saving)return;
+  const n=$('#fN').value.trim();if(!n){$('#fMan').open=true;toast('목록에서 고르거나 이름을 입력해 주세요');return}
+  if(!editFid&&FOODS.some(f=>f.n===n)){toast('이미 있는 식재료예요. 검색해 보세요');return}
+  const data={n,c:$('#fC').value,s:+$('#fS').value,r:+$('#fR').value,nu:$('#fNu').value.trim(),b:$('#fB').value.trim(),p:$('#fP').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6),ca:$('#fCa').value.trim()};
+  const fid=editFid||('c'+rid(8));saving=true;$('#fSave').disabled=true;
+  try{await API.saveFood(id,fid,data);mine[fid]=data;rebuild();renderFilters();renderStats();renderGrid();$('#fd').close();toast(editFid?'수정했어요':'식재료를 추가했어요')}
+  catch(err){console.error(err);toast('저장하지 못했어요. 다시 시도해 주세요')}
+  saving=false;$('#fSave').disabled=false;
+});
+$('#fDel').addEventListener('click',async()=>{
+  if(!editFid||saving)return;
+  if($('#fDel').dataset.sure!=='1'){$('#fDel').dataset.sure='1';$('#fDel').textContent='정말 삭제할까요?';setTimeout(()=>{$('#fDel').dataset.sure='';$('#fDel').textContent='삭제'},3000);return}
+  saving=true;
+  try{await API.saveFood(id,editFid,null);delete mine[editFid];delete recs[editFid];rebuild();renderFilters();renderStats();renderGrid();$('#fd').close();toast('삭제했어요')}
+  catch(err){console.error(err);toast('삭제하지 못했어요')}
+  saving=false;$('#fDel').dataset.sure='';$('#fDel').textContent='삭제';
+});
+
+// ---------- 다음 재료 추천 ----------
+function renderRec(){
+  const target=stab!=='all'?+stab:(nowStage()||2);
+  const okNames=new Set(FOODS.filter(f=>recs[f.id]?.st==='ok').map(f=>f.n));
+  const cand=FOODS.filter(f=>!f.mine&&!(recs[f.id]?.st&&recs[f.id].st!=='none')&&f.s<=target);
+  const sc=f=>{const m=f.p.filter(n=>okNames.has(n));return{f,m,v:m.length*2+(f.s===target?1:0)+(f.s<target?.5:0)-f.r*.6}};
+  const top=cand.map(sc).sort((a,b)=>b.v-a.v).slice(0,3);
+  $('#rec5').innerHTML=top.length?`<b>다음엔 이거 어때요?</b><div class="rl">${top.map(({f,m})=>`<button type="button" data-id="${esc(f.id)}"><span>${esc(f.n)}</span><small>${m.length?`잘 먹은 ${esc(m[0])}와 잘 어울려요`:`${STG[f.s]} 재료 · ${esc(f.b)}`}</small></button>`).join('')}</div>`:'';
+}
+$('#rec5').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openFood(b.dataset.id)});
+
+// ---------- 사진 ----------
+const phList=fid=>Object.entries(photos).filter(([,p])=>p.food===fid).sort((a,b)=>String(a[1].day).localeCompare(String(b[1].day))).map(([k])=>k);
+async function getPh(pid){if(phCache[pid])return phCache[pid];const d=await API.getPhoto(id,pid);if(d&&/^data:image\/jpeg;base64,/.test(d))phCache[pid]=d;return phCache[pid]||null}
+function loadImgs(root){root.querySelectorAll('img[data-pid]').forEach(async im=>{try{const d=await getPh(im.dataset.pid);if(d)im.src=d}catch{}})}
+async function shrink(file){
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    let max=900,q=.72,out='';
+    for(let k=0;k<5;k++){const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<380000)return out;max*=.75;q=Math.max(.45,q-.08)}
+    return out.length<400000?out:null;
+  }finally{URL.revokeObjectURL(url)}
+}
+$('#sh').addEventListener('change',async e=>{
+  if(e.target.id!=='phIn'||!e.target.files[0])return;
+  if(Object.keys(photos).length>=60){toast('사진은 아기당 60장까지 저장돼요');return}
+  toast('사진을 줄이는 중이에요');
+  try{const data=await shrink(e.target.files[0]);if(!data)throw new Error('big');
+    const pid='p'+rid(10),day=$('#rDate').value||today();
+    await API.addPhoto(id,pid,curF.id,day,data);photos[pid]={food:curF.id,day};phCache[pid]=data;
+    draft.date=$('#rDate').value;draft.note=$('#rNote').value;renderSheet();toast('사진을 저장했어요');
+  }catch(err){console.error(err);toast(sb?'사진을 저장하지 못했어요':'이 기기 저장 공간이 부족해요. 서버 연결 후 이용해 주세요')}
+});
+async function openPhoto(pid){pvId=pid;const p=photos[pid]||{};$('#pvT').textContent=`${(FOODS.find(f=>f.id===p.food)||{}).n||''} · ${p.day||''}`;$('#pvImg').removeAttribute('src');$('#pv').showModal();const d=await getPh(pid).catch(()=>null);if(d)$('#pvImg').src=d}
+$('#pvX').addEventListener('click',()=>$('#pv').close());
+$('#pvDel').addEventListener('click',async()=>{
+  const b=$('#pvDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 삭제할까요?';setTimeout(()=>{b.dataset.sure='';b.textContent='사진 삭제'},3000);return}
+  try{await API.delPhoto(id,pvId);delete photos[pvId];delete phCache[pvId];$('#pv').close();if($('#sh').open){draft.date=$('#rDate').value;draft.note=$('#rNote').value;renderSheet()}if(view==='doc')renderDoc();toast('사진을 지웠어요')}
+  catch{toast('지우지 못했어요')}
+  b.dataset.sure='';b.textContent='사진 삭제';
+});
+
+// ---------- 화면 전환 ----------
+function renderView(){
+  for(const [v,el] of [['foods','#vFoods'],['meals','#vMeals'],['doc','#vDoc']])$(el).classList.toggle('hide',view!==v);
+  $('#vtabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
+  if(view==='meals')renderMeals();if(view==='doc')renderDoc();
+}
+$('#vtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;renderView()});
+
+// ---------- 기록 달력 ----------
+const RANK={ok:1,watch:2,alg:3},DOTC={1:'var(--ok)',2:'var(--wa)',3:'var(--al)'};
+const watchDay=r=>{if(!r||r.st!=='watch'||!r.date)return 0;const t=today(),n=Math.round((new Date(t+'T00:00')-new Date(String(r.date)+'T00:00'))/864e5)+1;return n>=1?n:0};
+const dayLabel=d=>{const x=new Date(d+'T00:00');return `${x.getMonth()+1}월 ${x.getDate()}일 (${'일월화수목금토'[x.getDay()]})`};
+const ymd=(y,m,d)=>`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+const triedOn=day=>FOODS.filter(f=>{const r=recs[f.id];return r&&RANK[r.st]&&r.date===day});
+function renderMeals(){
+  if(!selDay){selDay=today();const t=new Date();calY=t.getFullYear();calM=t.getMonth()}
+  $('#calT').textContent=`${calY}년 ${calM+1}월`;
+  const worst={};for(const f of FOODS){const r=recs[f.id];if(r&&RANK[r.st]&&r.date)worst[r.date]=Math.max(worst[r.date]||0,RANK[r.st])}
+  const first=new Date(calY,calM,1).getDay(),days=new Date(calY,calM+1,0).getDate(),td=today();
+  let h='<span></span>'.repeat(first);
+  for(let d=1;d<=days;d++){const k=ymd(calY,calM,d),w=worst[k],c=w?DOTC[w]:notes[k]?'var(--mut)':'';h+=`<button type="button" data-d="${k}" class="${k===selDay?'sel':''} ${k===td?'td':''}"><span>${d}</span>${c?`<i style="background:${c}"></i>`:''}</button>`}
+  $('#calD').innerHTML=h;
+  $('#dayT').textContent=dayLabel(selDay);
+  const tr=triedOn(selDay);
+  $('#dayList').innerHTML=tr.length?tr.map(f=>{const r=recs[f.id];return `<button type="button" class="drow s-${r.st}" data-f="${esc(f.id)}"><b>${esc(f.n)}</b><span class="pill">${ST[r.st]}${watchDay(r)?` · 지켜본 지 ${watchDay(r)}일째`:''}</span>${r.sym&&r.sym.length?`<p>반응: ${r.sym.map(esc).join(', ')}</p>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</button>`}).join(''):'<p class="empty" style="padding:14px 0">이날 처음 먹어본 재료가 없어요.<br><small>식재료 탭에서 반응을 기록하면 여기에 모여요.</small></p>';
+  $('#dNote').value=notes[selDay]||'';$('#dNoteS').textContent='';
+}
+$('#calPrev').addEventListener('click',()=>{calM--;if(calM<0){calM=11;calY--}renderMeals()});
+$('#calNext').addEventListener('click',()=>{calM++;if(calM>11){calM=0;calY++}renderMeals()});
+$('#calD').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selDay=b.dataset.d;renderMeals()});
+$('#dayList').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f)openFood(f.dataset.f)});
+$('#dNoteSave').addEventListener('click',async()=>{
+  if(saving)return;const t=$('#dNote').value.trim();if((notes[selDay]||'')===t){$('#dNoteS').textContent='저장돼 있어요';return}
+  saving=true;try{await API.saveNote(id,selDay,t);if(t)notes[selDay]=t;else delete notes[selDay];renderMeals();$('#dNoteS').textContent=t?'메모를 저장했어요':'메모를 지웠어요'}catch{toast('저장하지 못했어요')}saving=false;
+});
+
+// ---------- 진료 요약 ----------
+function ageText(){if(!prof.birth)return '';const b=new Date(prof.birth+'T00:00'),n=new Date();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;return m>=0?`생후 ${m}개월`:''}
+function docData(){
+  const by=st=>FOODS.filter(f=>recs[f.id]?.st===st).sort((a,b)=>String(recs[a.id].date||'').localeCompare(String(recs[b.id].date||'')));
+  const from=new Date();from.setDate(from.getDate()-13);const fk=ymd(from.getFullYear(),from.getMonth(),from.getDate());
+  const ds=new Set();for(const f of FOODS){const r=recs[f.id];if(r&&RANK[r.st]&&r.date>=fk)ds.add(r.date)}for(const k in notes)if(k>=fk)ds.add(k);
+  const ml=[...ds].sort().reverse().map(day=>({day,foods:triedOn(day),note:notes[day]||''}));
+  return{alg:by('alg'),watch:by('watch'),ok:by('ok'),ml};
+}
+function renderDoc(){
+  const {alg,watch,ok,ml}=docData();
+  const item=f=>{const r=recs[f.id],ph=phList(f.id);return `<div class="it"><b>${esc(f.n)}</b><span class="d">${r.date?'처음 먹은 날 '+esc(r.date):''}</span>${r.sym&&r.sym.length?`<p class="sy">반응: ${r.sym.map(esc).join(', ')}</p>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}${ph.length?`<div class="thumbs">${ph.map(p=>`<img data-pid="${esc(p)}" alt="">`).join('')}</div>`:''}</div>`};
+  $('#docBody').innerHTML=`<h2>${esc(prof.name)} 이유식 · 알레르기 기록</h2>
+  <p class="meta">${prof.birth?`<span style="white-space:nowrap">생년월일 ${esc(prof.birth)} (${ageText()})</span> · `:''}<span style="white-space:nowrap">작성일 ${today()}</span></p>
+  <h3>알레르기 반응 (${alg.length})</h3>${alg.length?alg.map(item).join(''):'<p>기록된 알레르기 반응이 없어요.</p>'}
+  <h3>지켜보는 중 (${watch.length})</h3>${watch.length?watch.map(item).join(''):'<p>없어요.</p>'}
+  <h3>괜찮았던 식재료 (${ok.length})</h3><p>${ok.length?ok.map(f=>esc(f.n)).join(', '):'아직 없어요.'}</p>
+  <h3>최근 2주 기록</h3>${ml.length?`<table>${ml.map(m=>`<tr><td>${esc(m.day.slice(5).replace('-','/'))}</td><td>${m.foods.map(f=>`${esc(f.n)}(${ST[recs[f.id].st]})`).join(', ')}${m.note?`${m.foods.length?' · ':''}${esc(m.note)}`:''}</td></tr>`).join('')}</table>`:'<p>최근 2주 기록이 없어요.</p>'}
+  <p class="dn">보호자가 직접 기록한 내용이며 의학적 진단이 아니에요.</p>`;
+  loadImgs($('#docBody'));
+}
+$('#docPrint').addEventListener('click',()=>{try{window.print()}catch{}setTimeout(()=>toast('인쇄 창이 안 뜨면 브라우저 메뉴의 인쇄·공유를 이용해 주세요'),400)});
+$('#docCopy').addEventListener('click',async()=>{
+  const {alg,watch,ok,ml}=docData();
+  const line=f=>{const r=recs[f.id];return `- ${f.n}${r.date?` (처음 ${r.date})`:''}${r.sym&&r.sym.length?` 반응: ${r.sym.join(', ')}`:''}${r.note?` / ${r.note}`:''}`};
+  const t=[`${prof.name} 이유식·알레르기 기록${prof.birth?` (${prof.birth}생, ${ageText()})`:''} - 작성 ${today()}`,'',`[알레르기 반응 ${alg.length}]`,...alg.map(line),'',`[지켜보는 중 ${watch.length}]`,...watch.map(line),'',`[괜찮았던 식재료 ${ok.length}]`,ok.map(f=>f.n).join(', '),'','[최근 2주 기록]',...ml.map(m=>`- ${m.day}: ${m.foods.map(f=>`${f.n}(${ST[recs[f.id].st]})`).join(', ')}${m.note?`${m.foods.length?' / ':''}${m.note}`:''}`)].join('\n');
+  try{await navigator.clipboard.writeText(t);toast('복사했어요. 메모나 카톡에 붙여넣을 수 있어요')}catch{toast('복사하지 못했어요')}
+});
+
+// ---------- 링크 / 프로필 ----------
+$('#copyBtn').addEventListener('click',async()=>{
+  const url=linkOf(id),btn=$('#copyBtn');
+  const done=()=>{btn.textContent='복사됐어요';$('#linkBox').classList.add('hide');clearTimeout(btn.t);btn.t=setTimeout(()=>btn.textContent='아기 링크 복사',2000);toast('링크를 복사했어요. 카톡 나에게 보내기로 저장해 두세요')};
+  try{await navigator.clipboard.writeText(url);done();return}catch{}
+  try{const ta=document.createElement('textarea');ta.value=url;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,url.length);const ok=document.execCommand('copy');ta.remove();if(ok){done();return}}catch{}
+  try{if(navigator.share){await navigator.share({title:prof.name+' 이유식 기록장',url});return}}catch(err){if(err&&err.name==='AbortError')return}
+  $('#linkBox').classList.remove('hide');toast('아래 링크를 길게 눌러 복사해 주세요');
+});
+$('#editBtn').addEventListener('click',()=>{
+  pfMode='edit';$('#edBody').appendChild($('#pf'));
+  $('#pfTitle').textContent='';$('#pfBtn').textContent='저장하기';
+  $('#pName').value=prof.name;$('#pBirth').value=prof.birth||'';pickAv=prof.av;renderAvs();$('#ed').showModal();
+});
+$('#edX').addEventListener('click',()=>$('#ed').close());
+$('#homeLink').addEventListener('click',e=>{e.preventDefault();history.pushState(null,'',location.pathname+location.search);route()});
+// 가족이 다른 기기에서 기록했을 수 있으니, 앱으로 돌아올 때 새로 불러오기
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&id&&sb&&!$('#sh').open&&!$('#fd').open&&!$('#pv').open)openBaby(id,true)});
+
+function route(){
+  view='foods';selDay='';
+  for(const d of ['#sh','#ed','#fd','#pv'])if($(d).open)$(d).close();
+  const h=location.hash.slice(1);
+  stab='all';stabSet=false;
+  if(ID_RE.test(h))openBaby(h);else{id=null;showHome(false)}
+}
+$('#modeNote').classList.toggle('hide',!!sb);
+if(CFG.SUPABASE_URL&&!sb)$('#modeNote').textContent='서버 연결에 실패했어요. config.js 값과 인터넷 연결을 확인해 주세요. 지금은 이 기기에만 저장돼요.';
+route();addEventListener('hashchange',route);
+}
+</script>
+</body>
+</html>
