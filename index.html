@@ -132,6 +132,7 @@ label.f{display:block;font-weight:700;font-size:15px;margin:0 0 6px}
       <div class="acts">
         <button class="btn p" id="copyBtn" type="button">아기 링크 복사</button>
         <button class="btn" id="editBtn" type="button">프로필 수정</button>
+        <button class="btn ib" id="installBtn" type="button" aria-label="홈 화면에 추가" title="홈 화면에 추가"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></button>
       </div>
       <div class="linkbox hide" id="linkBox"></div>
     </div>
@@ -309,6 +310,13 @@ textarea.in{min-height:84px;resize:vertical}
 @media print{body{background:#fff}body *{visibility:hidden}#vDoc,#vDoc *{visibility:visible}#vDoc{position:absolute;inset:0 0 auto 0}.docbar{display:none}.doc{border:0;padding:0}.toast{display:none}}
 .credit{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 0 44px;font-size:14px;color:var(--mut)}.credit a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;min-height:44px}.credit svg{width:18px;height:18px}.credit .mk{width:30px;height:30px;border-radius:50%;margin-left:-8px;display:block}
 @media print{.credit{display:none}}
+.btn{white-space:nowrap}.acts .ib{width:40px;min-width:40px;padding:0;display:inline-grid;place-items:center}.acts .ib svg{width:20px;height:20px}.acts{flex-wrap:nowrap}
+.lgd{margin:0 0 12px;font-size:14px;color:var(--mut)}
+.ilead{margin:10px 0 4px;padding:16px 18px;border-radius:18px;background:var(--okB)}.ilead b{font-family:Jua,sans-serif;font-weight:400;font-size:22px;line-height:1.25;display:block}.ilead p{margin:6px 0 0;font-size:14px;color:var(--mut)}
+.isteps{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.isteps li{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:16px;padding:12px 14px;font-size:15px}
+.isteps b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-family:Jua,sans-serif;font-weight:400}
+.isteps svg{flex:none;width:26px;height:26px;color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:50;font-weight:700;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 </style>
@@ -335,6 +343,7 @@ textarea.in{min-height:84px;resize:vertical}
 </form></dialog>
 <dialog id="ed"><div class="sh"><div class="shh"><h2>프로필 수정</h2><button class="x" type="button" id="edX" aria-label="닫기">×</button></div><div id="edBody" style="margin-top:12px"></div></div></dialog>
 <dialog id="pv"><div class="sh"><div class="shh"><h2 id="pvT">사진</h2><button class="x" type="button" id="pvX" aria-label="닫기">×</button></div><img id="pvImg" alt="" style="width:100%;border-radius:16px;margin-top:12px;display:block"><div class="shf"><button class="btn" type="button" id="pvDel" style="color:var(--al)">사진 삭제</button></div></div></dialog>
+<dialog id="ins"><div class="sh"><div class="shh"><h2>홈 화면에 추가</h2><button class="x" type="button" id="insX" aria-label="닫기">×</button></div><div id="insBody"></div></div></dialog>
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
@@ -751,11 +760,39 @@ $('#homeLink').addEventListener('click',e=>{e.preventDefault();history.pushState
 // 가족이 다른 기기에서 기록했을 수 있으니, 앱으로 돌아올 때 새로 불러오기
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&id&&sb&&!$('#sh').open&&!$('#fd').open&&!$('#pv').open)openBaby(id,true)});
 
+
+// ---------- 홈 화면에 추가 ----------
+let instEvt=null;
+const isStand=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch{return false}};
+const UA=navigator.userAgent||'';
+const isIOS=/iphone|ipad|ipod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+const inApp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\//i.test(UA);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e});
+addEventListener('appinstalled',()=>{instEvt=null;$('#installBtn').classList.add('hide');toast('홈 화면에 추가했어요')});
+if(isStand())$('#installBtn').classList.add('hide');
+const SHARE_ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+const PLUS_ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const DOTS_ICO='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+$('#installBtn').addEventListener('click',async()=>{
+  const lead='<div class="ilead"><b>홈 화면에 추가해서<br>주기적으로 관리해요</b><p>새 재료를 먹일 때마다 앱처럼 바로 열어 기록할 수 있어요.</p></div>';
+  let h;
+  if(instEvt)h='<button class="btn p" type="button" id="insGo" style="width:100%;min-height:52px;margin-top:6px">홈 화면에 추가하기</button>';
+  else 
+if(inApp)h=`<p class="lgd" style="margin-top:12px">지금은 카카오톡·인스타 같은 앱 안에서 열려 있어요. 오른쪽 위 메뉴에서 <b>${isIOS?'Safari로 열기':'다른 브라우저로 열기'}</b>를 누른 뒤 다시 이 버튼을 눌러 주세요.</p>`;
+  else if(isIOS)h=`<ol class="isteps"><li><b>1</b>${SHARE_ICO}<span>사파리 아래쪽 <strong>공유 버튼</strong>을 눌러요</span></li><li><b>2</b>${PLUS_ICO}<span>목록을 올려 <strong>홈 화면에 추가</strong>를 눌러요</span></li><li><b>3</b><span>오른쪽 위 <strong>추가</strong>를 누르면 끝!</span></li></ol><p class="lgd" style="margin-top:12px">아기 기록장 화면에서 추가하면, 앱을 열 때 바로 이 기록장이 열려요.</p>`;
+  else h=`<ol class="isteps"><li><b>1</b>${DOTS_ICO}<span>크롬 오른쪽 위 <strong>메뉴(⋮)</strong>를 눌러요</span></li><li><b>2</b>${PLUS_ICO}<span><strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 눌러요</span></li><li><b>3</b><span><strong>추가</strong>를 누르면 끝!</span></li></ol>`;
+  $('#insBody').innerHTML=lead+h;$('#ins').showModal();
+});
+$('#insX').addEventListener('click',()=>$('#ins').close());
+$('#insBody').addEventListener('click',async e=>{if(e.target.id!=='insGo'||!instEvt)return;try{instEvt.prompt();const c=await instEvt.userChoice;if(c&&c.outcome==='accepted')$('#installBtn').classList.add('hide')}catch{}instEvt=null;$('#ins').close()});
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
+
 function route(){
   view='foods';selDay='';
-  for(const d of ['#sh','#ed','#fd','#pv'])if($(d).open)$(d).close();
+  for(const d of ['#sh','#ed','#fd','#pv','#ins'])if($(d).open)$(d).close();
   const h=location.hash.slice(1);
   stab='all';stabSet=false;
+  if(!h&&isStand()){const rc=lsGet('bf:recent',[]);if(rc[0]&&ID_RE.test(rc[0].id)){location.replace('#'+rc[0].id);return}}
   if(ID_RE.test(h))openBaby(h);else{id=null;showHome(false)}
 }
 $('#modeNote').classList.toggle('hide',!!sb);
